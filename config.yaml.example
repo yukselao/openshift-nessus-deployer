@@ -1,0 +1,44 @@
+# config.yaml — kopyala ve doldur:
+#   cp config.yaml.example config.yaml
+# Bu dosya (config.yaml) gitignore'dadir; sirlari icerir, commit'lenmez.
+
+security_center:
+  # Tenable Security Center base URL (ornek: https://sc.example.com:8443)
+  url: https://<SC-HOST>:<SC-PORT>
+  # SC UI -> Username -> API Keys -> Generate
+  access_key: <SC_ACCESS_KEY>
+  secret_key: <SC_SECRET_KEY>
+
+openshift:
+  # API endpoint (CRC default: https://api.crc.testing:6443)
+  api: https://<OPENSHIFT-API-HOST>:6443
+  # install.py oc'a login degilse asagidaki bilgilerle 'oc login' calistirir.
+  # Manuel login yaptiysan da bu alanlari doldur (kullanilmayabilir ama
+  # zorunlu sema alani).
+  username: <OPENSHIFT_USER>
+  password: <OPENSHIFT_PASSWORD>
+  insecure_skip_tls_verify: true   # CRC self-signed cert icin
+
+nessus:
+  namespace: mssp-tenant-acme
+  scanner_name: acme-scanner-01
+  admin_user: adminuser
+  # Nessus local admin parolasi; min 14 chars, harf+rakam+sembol.
+  # Bu deger hem K8s Secret'a hem SC scanner kaydina yazilir.
+  admin_password: "<CHANGE-ME-Min14Chars!>"
+  image: tenable/nessus:latest-ubuntu
+  # Air-gapped ortamda sabit tag kullan: "10.8.4-ubuntu" gibi.
+  route_port: 443                        # SC -> scanner external port (TLS passthrough)
+  # description: ""                      # opsiyonel; bos birakirsan otomatik tarihli yazilir
+
+timing:
+  pod_ready_timeout_seconds: 300         # oc rollout/wait timeout
+  nessus_internal_boot_seconds: 120      # pod Ready sonrasi plugin/init bekleme
+  delete_timeout_seconds: 120            # uninstall'da namespace silme timeout
+
+zones:
+  # SC scan zone'lariyla otomatik baglama davranisi:
+  #   all           -> SC'deki TUM zone'lara bagla (default, onerilen)
+  #   none          -> hicbir zone'a baglama
+  #   [2, 5]        -> sadece belirtilen zone ID'lerine bagla
+  attach: all
