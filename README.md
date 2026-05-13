@@ -13,6 +13,7 @@ Sökme için `uninstall.py`: SC'den kaydı kaldırır, OpenShift kaynaklarını 
 openshift-nessus-deployer/
 ├── install.py                 # Tek komut kurulum (config.yaml -> kur + SC'ye ekle)
 ├── uninstall.py               # Tek komut kaldırma (SC'den sil + namespace sil)
+├── get-status.py              # Tek komut durum raporu (OpenShift + SC)
 ├── config.yaml.example        # Template — kopyala ve doldur
 ├── requirements.txt           # PyYAML + requests
 ├── manifests/
@@ -104,29 +105,25 @@ Komutun sonunda Web UI URL'ini görürsün:
 ### 4. Doğrula
 
 ```bash
-# Pod calisiyor mu?
-oc -n mssp-tenant-acme get pod -l app=nessus-scanner
+python get-status.py
+```
 
-# SC'de scanner var mi?
-python -c "
-import sys, yaml; sys.path.insert(0, '.')
-from lib.sc_client import SCClient
-cfg = yaml.safe_load(open('config.yaml'))['security_center']
-sc = SCClient(cfg['url'], cfg['access_key'], cfg['secret_key'])
-for s in sc.list_scanners():
-    print(f\"{s['id']:>4} {s['name']:<30} {s.get('ip','')}\")
-"
+Tek komutta OpenShift ve SC tarafının tam durumunu raporlar: namespace,
+deployment, pod (Ready/restart/age), service, route URL, secret, SA,
+anyuid SCC binding, SC scanner kaydı (id/ip/port/status/enabled), zone
+membership. Read-only — hiçbir kaynağa dokunmaz.
 
-# Zone'a baglandi mi?
-python -c "
-import sys, yaml, json; sys.path.insert(0, '.')
-from lib.sc_client import SCClient
-cfg = yaml.safe_load(open('config.yaml'))['security_center']
-sc = SCClient(cfg['url'], cfg['access_key'], cfg['secret_key'])
-for z in sc.list_zones():
-    sc_names = [s['name'] for s in z.get('scanners', [])]
-    print(f\"zone {z['id']} '{z['name']}': scanners={sc_names}\")
-"
+Sonuç satırı + exit code:
+
+- `0` → `HEALTHY` (her şey yerinde)
+- `1` → `PARTIAL` (bir parça eksik; hangisi eksik yazar)
+- `2` → `NOT_INSTALLED` (hiçbir taraf kurulu değil)
+- `3` → `ERROR` (config eksik / oc cluster'a ulaşamıyor)
+
+CI/CD'de health check olarak da kullanılabilir:
+
+```bash
+python get-status.py >/dev/null && echo "deployed" || echo "needs attention"
 ```
 
 ### 5. Kaldır
